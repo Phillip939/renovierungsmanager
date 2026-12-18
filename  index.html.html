@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renovierungsmanager – Höfferscheid 24</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17212b;--muted:#667085;--line:#e4e8ee;--accent:#176b55;--accent2:#e8f3ef;--danger:#a83232;--shadow:0 8px 24px rgba(20,35,50,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#173c35;color:white;padding:22px max(18px,calc((100vw - 1100px)/2));}
+header .eyebrow{opacity:.75;font-size:12px;letter-spacing:.08em;text-transform:uppercase}h1{font-size:clamp(23px,4vw,32px);margin:5px 0}header p{margin:0;color:#d7e5df}
+main{max-width:1100px;margin:22px auto;padding:0 16px 48px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+button,.button{border:0;border-radius:10px;padding:10px 14px;background:var(--accent);color:white;font-weight:650;cursor:pointer;font-size:14px}
+button.secondary,.button.secondary{background:#e8edf0;color:#25333b}button.danger{background:#fff0f0;color:var(--danger)}button:disabled{opacity:.45;cursor:not-allowed}
+.tabs{display:flex;gap:6px;overflow:auto;margin-bottom:16px}.tabs button{white-space:nowrap;background:#e6ebed;color:#40505a}.tabs button.active{background:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:25px;margin-top:4px;letter-spacing:-.03em}
+.panel{margin-top:14px}.panel h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted)}.bar{height:9px;border-radius:20px;background:#edf0f2;overflow:hidden}.bar span{display:block;height:100%;background:#27916e}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:block;font-size:12px;font-weight:700;color:#52606b;margin-bottom:5px}
+input,select,textarea{width:100%;border:1px solid #d5dce2;border-radius:9px;padding:10px 11px;background:white;color:var(--ink);font:inherit}
+textarea{min-height:75px;resize:vertical}.full{grid-column:1/-1}.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.entry{border:1px solid var(--line);border-radius:13px;padding:14px;margin:10px 0;background:#fff}.entrytop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.entry h3{margin:0;font-size:16px}.tag{display:inline-block;background:var(--accent2);color:#175b49;border-radius:20px;padding:3px 8px;font-size:11px;font-weight:700}
+.entrymeta{font-size:12px;color:var(--muted);margin:5px 0 9px}.entrygrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}.entrygrid b{display:block}
+.receiptimg{max-width:100%;max-height:180px;object-fit:contain;border-radius:8px;margin-top:8px;background:#f4f6f8}
+.hidden{display:none!important}.empty{padding:26px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #cbd4da;border-radius:14px}
+.note{font-size:12px;color:var(--muted);margin-top:12px}.split{display:flex;justify-content:space-between;gap:10px;align-items:center}.tablelike{display:grid;grid-template-columns:1fr auto;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}form{grid-template-columns:1fr}.full{grid-column:auto}.entrygrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:380px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Dein Sanierungsprojekt</div><h1>Renovierungsmanager</h1><p>Höfferscheid 24 · 53819 Neunkirchen-Seelscheid</p></header>
+<main>
+<div class="toolbar">
+<button id="newBtn">+ Arbeit erfassen</button>
+<button class="secondary" id="exportJson">Backup herunterladen</button>
+<button class="secondary" id="exportCsv">Kosten als CSV</button>
+<label class="button secondary" style="margin:0">Backup importieren<input id="importFile" type="file" accept=".json,application/json" hidden></label>
+</div>
+<div class="grid" id="metrics"></div>
+<div class="tabs">
+<button class="active" data-tab="overview">Übersicht</button>
+<button data-tab="form">Eintrag erfassen</button>
+<button data-tab="work">Arbeiten & Belege</button>
+</div>
+<section id="overview" class="view">
+<div class="card panel"><h2>Kostenaufteilung</h2><div id="breakdown"></div></div>
+<div class="card panel"><h2>Ausgaben nach Bereich</h2><div id="byRoom"></div></div>
+<div class="note">Die Gesamtsumme enthält Material, Fremdleistungen und den rechnerischen Wert deiner Eigenleistung. Geldabfluss ohne Eigenleistung wird separat ausgewiesen.</div>
+</section>
+<section id="form" class="view hidden">
+<div class="card panel"><h2 id="formTitle">Neue Renovierungsarbeit</h2>
+<form id="workForm">
+<input type="hidden" id="editId">
+<div><label for="date">Datum</label><input id="date" type="date" required></div>
+<div><label for="room">Raum / Bereich</label><select id="room"><option>Dachgeschoss</option><option>Erdgeschoss</option><option>Untergeschoss</option><option>Wohnzimmer</option><option>Küche</option><option>Badezimmer</option><option>Schlafzimmer</option><option>Kinderzimmer</option><option>Flur</option><option>Keller</option><option>Dach</option><option>Außenbereich</option><option>Garage</option><option>Sonstiges</option></select></div>
+<div><label for="trade">Gewerk</label><select id="trade"><option>Dämmung</option><option>Trockenbau</option><option>Elektro</option><option>Sanitär</option><option>Heizung</option><option>Malerarbeiten</option><option>Bodenarbeiten</option><option>Fenster und Türen</option><option>Abbruch</option><option>Dacharbeiten</option><option>Fassade</option><option>Außenanlagen</option><option>Sonstiges</option></select></div>
+<div><label for="status">Status</label><select id="status"><option>Geplant</option><option>In Arbeit</option><option>Abgeschlossen</option></select></div>
+<div class="full"><label for="description">Beschreibung der Arbeit</label><textarea id="description" required placeholder="Was wurde gemacht?"></textarea></div>
+<div><label for="material">Material / Hersteller</label><input id="material" placeholder="z. B. OSB 22 mm, Steico Holzfaser"></div>
+<div><label for="qty">Menge</label><input id="qty" type="number" min="0" step="0.01" value="1"></div>
+<div><label for="unit">Einheit</label><select id="unit"><option>Stück</option><option>m</option><option>m²</option><option>m³</option><option>kg</option><option>Liter</option><option>Packung</option><option>pauschal</option></select></div>
+<div><label for="price">Einzelpreis Material (€)</label><input id="price" type="number" min="0" step="0.01" value="0"></div>
+<div><label for="hours">Eigene Arbeitszeit (Stunden)</label><input id="hours" type="number" min="0" step="0.25" value="0"></div>
+<div><label for="rate">Stundenlohn / Eigenleistungswert (€)</label><input id="rate" type="number" min="0" step="0.01" value="35"></div>
+<div><label for="external">Handwerker / Fremdleistungen (€)</label><input id="external" type="number" min="0" step="0.01" value="0"></div>
+<div><label for="vendor">Händler / Handwerker</label><input id="vendor" placeholder="Name des Geschäfts oder Betriebs"></div>
+<div><label for="invoice">Rechnungsnummer / Belegnummer</label><input id="invoice" placeholder="z. B. RE-2026-001"></div>
+<div><label for="invoiceDate">Rechnungsdatum</label><input id="invoiceDate" type="date"></div>
+<div><label for="paid">Bezahlt?</label><select id="paid"><option>Ja</option><option>Nein</option><option>Teilweise</option><option>Keine Rechnung</option></select></div>
+<div class="full"><label for="receipt">Foto vom Beleg / Rechnung (optional)</label><input id="receipt" type="file" accept="image/*,.pdf"><div class="note">Bildbelege werden im Browser gespeichert. PDF-Dateien werden als Dateiname vermerkt; bitte zusätzlich das Original sicher aufbewahren.</div><div id="fileStatus" class="note"></div></div>
+<div class="full"><label for="notes">Notizen</label><textarea id="notes" placeholder="Zusätzliche Angaben, Maße, Besonderheiten …"></textarea></div>
+<div class="full inline"><button type="submit">Eintrag speichern</button><button type="button" class="secondary" id="cancelEdit">Abbrechen</button></div>
+</form>
+</div>
+</section>
+<section id="work" class="view hidden">
+<div class="card panel"><div class="split"><h2>Arbeiten & Belege</h2><span class="muted" id="count"></span></div>
+<div class="inline" style="margin-bottom:12px"><input id="search" placeholder="Suche nach Raum, Gewerk, Material …" style="flex:1;min-width:180px"><select id="filterStatus" style="width:auto"><option value="">Alle Status</option><option>Geplant</option><option>In Arbeit</option><option>Abgeschlossen</option></select></div>
+<div id="entries"></div>
+</div></section>
+<p class="note">Datenschutz & Sicherung: Deine Einträge werden lokal in diesem Browser auf diesem Gerät gespeichert. Exportiere regelmäßig ein Backup und bewahre Rechnungsoriginale zusätzlich auf. Bei Browserwechsel oder Löschen der Browserdaten können lokale Einträge verloren gehen.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
+const today=new Date().toISOString().slice(0,10);$('date').value=today;
+let items=[];try{items=JSON.parse(localStorage.getItem('hoefferscheid-reno-v1')||'[]')}catch(e){items=[]}
+let pendingFile=null;
+function save(){try{localStorage.setItem('hoefferscheid-reno-v1',JSON.stringify(items))}catch(e){alert('Speicher voll. Bitte Belegbilder verkleinern oder ein Backup erstellen.');}}
+function val(id){return $(id).value}
+function setTab(tab){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==tab));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+$('newBtn').onclick=()=>{resetForm();setTab('form')};
+$('cancelEdit').onclick=()=>{resetForm();setTab('work')};
+function sums(){return items.reduce((a,x)=>{a.mat+=x.qty*x.price;a.labor+=x.hours*x.rate;a.ext+=x.external;a.hours+=x.hours;return a},{mat:0,labor:0,ext:0,hours:0})}
+function render(){
+ const s=sums(), cash=s.mat+s.ext, total=cash+s.labor;
+ $('metrics').innerHTML=[
+ ['Gesamtwert inkl. Eigenleistung',fmt(total)],['Geldkosten',fmt(cash)],['Materialkosten',fmt(s.mat)],['Eigene Stunden',s.hours.toLocaleString('de-DE')+' h']
+ ].map(([a,b])=>`<div class="card metric"><small>${a}</small><strong>${b}</strong></div>`).join('');
+ const rows=[['Material',s.mat],['Eigenleistung (rechnerisch)',s.labor],['Fremdleistungen',s.ext]];
+ $('breakdown').innerHTML=rows.map(([n,v])=>`<div style="margin:12px 0"><div class="split"><span>${n}</span><b>${fmt(v)}</b></div><div class="bar"><span style="width:${total?Math.min(100,v/total*100):0}%"></span></div></div>`).join('')+`<div class="tablelike"><span>Geldkosten ohne Eigenleistung</span><b>${fmt(cash)}</b></div>`;
+ const rooms={};items.forEach(x=>rooms[x.room]=(rooms[x.room]||0)+(x.qty*x.price+x.hours*x.rate+x.external));
+ $('byRoom').innerHTML=Object.keys(rooms).length?Object.entries(rooms).sort((a,b)=>b[1]-a[1]).map(([r,v])=>`<div class="tablelike"><span>${esc(r)}</span><b>${fmt(v)}</b></div>`).join(''):'<div class="empty">Noch keine Renovierungsarbeiten erfasst.</div>';
+ $('count').textContent=items.length+' Einträge';
+ renderEntries();
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderEntries(){
+ const q=$('search').value.toLowerCase(), f=$('filterStatus').value;
+ const list=[...items].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).filter(x=>(!f||x.status===f)&&JSON.stringify(x).toLowerCase().includes(q));
+ $('entries').innerHTML=list.length?list.map(x=>`<article class="entry"><div class="entrytop"><div><h3>${esc(x.description)}</h3><div class="entrymeta">${esc(x.date)} · ${esc(x.room)} · ${esc(x.trade)}</div></div><span class="tag">${esc(x.status)}</span></div>
+ <div class="entrygrid"><div><span class="muted">Material</span><b>${fmt(x.qty*x.price)}</b></div><div><span class="muted">Eigenleistung</span><b>${fmt(x.hours*x.rate)} · ${x.hours} h</b></div><div><span class="muted">Fremdleistung</span><b>${fmt(x.external)}</b></div></div>
+ ${x.material?`<p><b>Material:</b> ${esc(x.material)} (${x.qty} ${esc(x.unit||'')})</p>`:''}
+ ${(x.vendor||x.invoice)?`<p class="entrymeta">${esc(x.vendor)} ${x.invoice?'· Beleg '+esc(x.invoice):''} ${x.invoiceDate?'· '+esc(x.invoiceDate):''} · Zahlung: ${esc(x.paid||'')}</p>`:''}
+ ${x.notes?`<p>${esc(x.notes)}</p>`:''}
+ ${x.photo?`<img class="receiptimg" src="${x.photo}" alt="Belegfoto">`:x.fileName?`<p class="entrymeta">Belegdatei: ${esc(x.fileName)} (Original separat aufbewahren)</p>`:''}
+ <div class="split" style="margin-top:10px"><b>Gesamtwert: ${fmt(x.qty*x.price+x.hours*x.rate+x.external)}</b><span class="inline"><button class="secondary" onclick="editItem('${x.id}')">Bearbeiten</button><button class="danger" onclick="deleteItem('${x.id}')">Löschen</button></span></div></article>`).join(''):'<div class="empty">Keine passenden Einträge gefunden.</div>';
+}
+$('search').oninput=renderEntries;$('filterStatus').onchange=renderEntries;
+$('receipt').onchange=async e=>{const f=e.target.files[0];pendingFile=null;$('fileStatus').textContent='';if(!f)return;if(f.type.startsWith('image/')){if(f.size>1.5*1024*1024){$('fileStatus').textContent='Bild ist größer als 1,5 MB. Bitte vorher verkleinern.';e.target.value='';return;}pendingFile={photo:await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f)}),fileName:f.name};}else{pendingFile={fileName:f.name};}$('fileStatus').textContent='Ausgewählt: '+f.name;};
+$('workForm').onsubmit=e=>{e.preventDefault();const id=val('editId')||String(Date.now());const old=items.find(x=>x.id===id)||{};const x={id,date:val('date'),room:val('room'),trade:val('trade'),status:val('status'),description:val('description').trim(),material:val('material'),qty:Number(val('qty'))||0,unit:val('unit'),price:Number(val('price'))||0,hours:Number(val('hours'))||0,rate:Number(val('rate'))||0,external:Number(val('external'))||0,vendor:val('vendor'),invoice:val('invoice'),invoiceDate:val('invoiceDate'),paid:val('paid'),notes:val('notes'),...(pendingFile||{}),...(old.photo&&!pendingFile?{photo:old.photo}:{}),...(old.fileName&&!pendingFile?{fileName:old.fileName}:{})};const idx=items.findIndex(z=>z.id===id);if(idx>=0)items[idx]=x;else items.push(x);save();resetForm();render();setTab('work');};
+function resetForm(){$('workForm').reset();$('editId').value='';$('date').value=today;$('qty').value='1';$('price').value='0';$('hours').value='0';$('rate').value='35';$('external').value='0';$('formTitle').textContent='Neue Renovierungsarbeit';$('fileStatus').textContent='';pendingFile=null;}
+window.editItem=id=>{const x=items.find(z=>z.id===id);if(!x)return;for(const [k,v] of Object.entries({editId:x.id,date:x.date,room:x.room,trade:x.trade,status:x.status,description:x.description,material:x.material,qty:x.qty,unit:x.unit||'Stück',price:x.price,hours:x.hours,rate:x.rate,external:x.external,vendor:x.vendor,invoice:x.invoice,invoiceDate:x.invoiceDate,paid:x.paid||'Ja',notes:x.notes}))$(k).value=v??'';$('formTitle').textContent='Eintrag bearbeiten';$('fileStatus').textContent=x.fileName?'Vorhandener Beleg: '+x.fileName:'';pendingFile=null;setTab('form');};
+window.deleteItem=id=>{if(confirm('Diesen Renovierungseintrag wirklich löschen?')){items=items.filter(x=>x.id!==id);save();render();}};
+$('exportJson').onclick=()=>download('hoefferscheid24_backup.json',JSON.stringify({project:'Höfferscheid 24',exported:new Date().toISOString(),items},null,2),'application/json');
+$('exportCsv').onclick=()=>{const cols=['date','room','trade','description','status','material','qty','unit','price','hours','rate','external','vendor','invoice','invoiceDate','paid','notes'];const csv=[cols.join(';'),...items.map(x=>cols.map(k=>'"'+String(x[k]??'').replace(/"/g,'""')+'"').join(';'))].join('\r\n');download('hoefferscheid24_kosten.csv','\ufeff'+csv,'text/csv;charset=utf-8');};
+function download(name,data,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+$('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);const arr=Array.isArray(d)?d:d.items;if(!Array.isArray(arr))throw Error();if(confirm('Backup importieren und vorhandene Einträge ersetzen?')){items=arr;save();render();alert('Backup importiert.')}}catch(err){alert('Die Datei ist kein gültiges Renovierungsmanager-Backup.')}};r.readAsText(f);e.target.value='';};
+render();
+</script>
+</body></html>
